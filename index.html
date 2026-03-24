@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إنشاء رابط الاستلام</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            padding: 35px;
+            max-width: 550px;
+            width: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #444;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 16px;
+            transition: all 0.3s;
+            font-family: inherit;
+            background: #f8fafc;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 14px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        /* منطقة عرض الرابط */
+        .link-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 16px;
+            display: none;
+            animation: slideDown 0.4s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .link-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .link-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .link-box input {
+            flex: 1;
+            background: white;
+            font-size: 14px;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .copy-btn {
+            width: auto;
+            padding: 14px 20px;
+            margin: 0;
+            background: #10b981;
+        }
+
+        .copy-btn:hover {
+            background: #059669;
+            transform: none;
+        }
+
+        .qr-code {
+            text-align: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .qr-code img {
+            max-width: 150px;
+            border-radius: 12px;
+        }
+
+        .note {
+            font-size: 12px;
+            color: #888;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        /* رسالة منبثقة */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            z-index: 1000;
+            animation: toastIn 0.3s ease;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <h1>
+        <span>🔗</span>
+        رابط الاستلام
+        <span>💰</span>
+    </h1>
+    <div class="subtitle">أدخل البيانات وسيتم إنشاء رابط تسلمه للشخص الآخر</div>
+
+    <div class="input-group">
+        <label>👤  اسم المرسل:</label>
+        <input type="text" id="nameInput" placeholder="أدخل اسم الشخص المستلم">
+    </div>
+
+    <div class="input-group">
+        <label>💵 المبلغ (ريال):</label>
+        <input type="number" id="amountInput" placeholder="أدخل المبلغ">
+    </div>
+
+    <div class="input-group">
+        <label>📝 الرسالة التي ستظهر عند الضغط على استلام:</label>
+        <textarea id="messageInput" placeholder="اكتب الرسالة التي تريد ظهورها...">✅ تم استلام المبلغ بنجاح! شكراً لك.</textarea>
+    </div>
+
+    <button onclick="generateLink()">
+        <span>🔗</span>
+        إنشاء رابط الاستلام
+        <span>📋</span>
+    </button>
+
+    <div class="link-section" id="linkSection">
+        <div class="link-label">📎 رابط الاستلام (انسخه وأرسله للشخص):</div>
+        <div class="link-box">
+            <input type="text" id="generatedLink" readonly>
+            <button class="copy-btn" onclick="copyLink()">📋 نسخ</button>
+        </div>
+        <div class="qr-code" id="qrCode"></div>
+        <div class="note">⭐ عندما يفتح الشخص الرابط، سيظهر له اسم المستلم والمبلغ وزر الاستلام</div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs2-fix@0.0.1/qrcode.min.js"></script>
+<script>
+    // تخزين البيانات
+    let currentData = null;
+    let qr = null;
+
+    // دالة عرض إشعار
+    function showToast(message) {
+        const existingToast = document.querySelector('.toast');
+        if (existingToast) existingToast.remove();
+        
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 2000);
+    }
+
+    // دالة إنشاء الرابط
+    function generateLink() {
+        const name = document.getElementById('nameInput').value.trim();
+        const amount = document.getElementById('amountInput').value.trim();
+        const customMessage = document.getElementById('messageInput').value.trim();
+        
+        // التحقق من المدخلات
+        if (!name) {
+            showToast('⚠️ الرجاء إدخال اسم المستلم');
+            document.getElementById('nameInput').focus();
+            return;
+        }
+        
+        if (!amount) {
+            showToast('⚠️ الرجاء إدخال المبلغ');
+            document.getElementById('amountInput').focus();
+            return;
+        }
+        
+        const amountNum = parseFloat(amount);
+        if (isNaN(amountNum) || amountNum <= 0) {
+            showToast('⚠️ الرجاء إدخال مبلغ صحيح أكبر من صفر');
+            return;
+        }
+        
+        if (!customMessage) {
+            showToast('⚠️ الرجاء إدخال الرسالة');
+            return;
+        }
+        
+        // تخزين البيانات
+        currentData = {
+            name: name,
+            amount: amountNum,
+            message: customMessage
+        };
+        
+        // تشفير البيانات في الرابط (Base64)
+        const encodedData = btoa(unescape(encodeURIComponent(JSON.stringify(currentData))));
+        
+        // إنشاء الرابط الحالي
+        const currentUrl = window.location.href.split('?')[0];
+        const fullLink = currentUrl + '?data=' + encodedData;
+        
+        // عرض الرابط
+        const linkInput = document.getElementById('generatedLink');
+        linkInput.value = fullLink;
+        
+        // إظهار قسم الرابط
+        document.getElementById('linkSection').style.display = 'block';
+        
+        // إنشاء QR Code
+        const qrDiv = document.getElementById('qrCode');
+        qrDiv.innerHTML = '';
+        
+        // استخدام QRCode.js
+        try {
+            qr = new QRCode(qrDiv, {
+                text: fullLink,
+                width: 150,
+                height: 150,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } catch(e) {
+            qrDiv.innerHTML = '<p style="font-size:12px;color:#888;">🔲 مسح الكود</p>';
+            console.log('QR error:', e);
+        }
+        
+        showToast('✅ تم إنشاء الرابط بنجاح!');
+        
+        // تمرير إلى الرابط
+        document.getElementById('linkSection').scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    // دالة نسخ الرابط
+    function copyLink() {
+        const linkInput = document.getElementById('generatedLink');
+        linkInput.select();
+        linkInput.setSelectionRange(0, 99999);
+        
+        try {
+            document.execCommand('copy');
+            showToast('📋 تم نسخ الرابط بنجاح!');
+        } catch(err) {
+            showToast('❌ فشل النسخ، انسخ يدوياً');
+        }
+    }
+    
+    // ========== صفحة الاستلام (عند فتح الرابط) ==========
+    function showReceiptPage(data) {
+        // تغيير محتوى الصفحة بالكامل لعرض صفحة الاستلام
+        const app = document.getElementById('app');
+        app.innerHTML = `
+            <div style="text-align: center;">
+                <div style="font-size: 60px; margin-bottom: 20px;">📦</div>
+                <h2 style="color: #333; margin-bottom: 25px;">صفحة الاستلام</h2>
+                
+                <div style="background: #f8fafc; border-radius: 20px; padding: 25px; margin-bottom: 30px;">
+                    <div style="margin-bottom: 20px;">
+                        <div style="font-size: 14px; color: #666;">اسم المرسل</div>
+                        <div style="font-size: 24px; font-weight: bold; color: #333;">${escapeHtml(data.name)}</div>
+                    </div>
+                    <div style="margin-bottom: 20px;">
+                        <div style="font-size: 14px; color: #666;">المبلغ</div>
+                        <div style="font-size: 32px; font-weight: bold; color: #10b981;">${Number(data.amount).toLocaleString()} ريال</div>
+                    </div>
+                </div>
+                
+                <button onclick="confirmReceipt()" style="width: 100%; padding: 18px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 14px; font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 20px;">
+                    ✅ استلام
+                </button>
+                
+                <div style="font-size: 12px; color: #888;">اضغط على استلام لتأكيد استلام المبلغ</div>
+            </div>
+        `;
+        
+        // تخزين الرسالة المخصصة في متغير عام
+        window.receiptMessage = data.message;
+    }
+    
+    // دالة تأكيد الاستلام
+    function confirmReceipt() {
+        const message = window.receiptMessage || "✅ تم استلام المبلغ بنجاح!";
+        
+        // إنشاء نافذة منبثقة مخصصة
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:1000;';
+        
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;padding:30px;border-radius:20px;text-align:center;z-index:1001;min-width:280px;';
+        modal.innerHTML = `
+            <div style="font-size: 50px; margin-bottom: 15px;">😂</div>
+            <div style="font-size: 18px; line-height: 1.6; color: #333;">${escapeHtml(message)}</div>
+            <button onclick="this.parentElement.remove();document.querySelector('.modal-overlay-receipt').remove();" style="margin-top: 20px; padding: 10px 25px; background: #667eea; color: white; border: none; border-radius: 10px; cursor: pointer;">حسناً</button>
+        `;
+        overlay.className = 'modal-overlay-receipt';
+        
+        document.body.appendChild(overlay);
+        document.body.appendChild(modal);
+        
+        overlay.onclick = () => {
+            modal.remove();
+            overlay.remove();
+        };
+    }
+    
+    // دالة لحماية النص من الـ XSS
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // ========== فحص الرابط عند تحميل الصفحة ==========
+    function checkUrlForData() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const encodedData = urlParams.get('data');
+        
+        if (encodedData) {
+            try {
+                const decodedData = decodeURIComponent(escape(atob(encodedData)));
+                const data = JSON.parse(decodedData);
+                showReceiptPage(data);
+            } catch(e) {
+                // إذا فشل فك التشفير، اعرض رسالة خطأ
+                document.getElementById('app').innerHTML = `
+                    <div style="text-align: center; padding: 40px;">
+                        <div style="font-size: 50px;">⚠️</div>
+                        <h2 style="color: #333; margin: 20px 0;">رابط غير صالح</h2>
+                        <p style="color: #666;">الرجاء التحقق من الرابط والمحاولة مرة أخرى</p>
+                    </div>
+                `;
+            }
+        }
+    }
+    
+    // تشغيل فحص الرابط عند تحميل الصفحة
+    checkUrlForData();
+</script>
+</body>
+</html>
